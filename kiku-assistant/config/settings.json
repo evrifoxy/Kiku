@@ -1,0 +1,21 @@
+{
+  "name": "Кику",
+  "wakeWord": "Кику",
+  "lang": "ru-RU",
+  "devices": {
+    "input": null,
+    "output": null
+  },
+  "stt": {
+    "provider": "whisper.cpp",
+    "model": "models/whisper.cpp"
+  },
+  "tts": {
+    "provider": "piper",
+    "voice": "models/piper/ru-RU/female"
+  },
+  "llm": {
+    "provider": "ollama",
+    "model": "qwen2.5:7b"
+  }
+}

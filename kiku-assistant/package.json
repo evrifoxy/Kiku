@@ -1,0 +1,19 @@
+{
+  "name": "kiku-assistant",
+  "version": "0.1.0",
+  "description": "Голосовой помощник «Кику» с женским голосом (персональный Jarvis), работает офлайн и бесплатно",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "cli": "node src/index.js",
+    "configure": "node scripts/configure.js",
+    "list-devices": "node scripts/list-devices.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
