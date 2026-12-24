@@ -7,7 +7,8 @@
   const GREETING_TEXT = 'Привет! Я Кику, твой голосовой помощник. Чем могу помочь?';
   const MIN_MODE_REPLY = 'В минимальном режиме доступны только команды: «привет», «помощь», «выход».';
   const MIN_HELP_TEXT = 'Минимальный режим. Доступны только команды: «привет», «помощь», «выход».';
-  const HELP_SPEECH = 'Я умею открывать приложения, сайты и папки, искать информацию, включать музыку, управлять звуком и медиа, делать скриншот, записывать заметки и выключать компьютер. Подробный список показан в окне.';
+  const HELP_SPEECH = 'Я умею открывать приложения, сайты и папки, искать информацию, включать музыку, управлять звуком и медиа, делать скриншот, записывать заметки и выключать компьютер, а ещё могу подумать и ответить на вопрос с помощью локальной нейросети. Подробный список показан в окне.';
+  const UNKNOWN_FALLBACK = 'Пока не умею отвечать на такие вопросы — «мозги» мне ещё не подключили. Скажите «помощь», чтобы увидеть доступные команды.';
   const VOICE_PRESET_HINTS = {
     anime: 'Звонкий высокий тембр (+24% к тону и формантам)',
     soft: 'Нежный женственный тембр, чуть выше обычного (+12%)',
@@ -51,6 +52,8 @@
     command: document.getElementById('command'),
     send: document.getElementById('send'),
     ttsAudio: document.getElementById('tts-audio'),
+    llmStatus: document.getElementById('llm-status'),
+    llmDot: document.getElementById('llm-dot'),
     sessionClock: document.getElementById('session-clock')
   };
 
@@ -61,6 +64,7 @@
   let starting = false;
   let exiting = false;
   let speaking = false;
+  let thinking = false;
   let voiceError = '';
   let activeAudio = null;
   let awaitingUntil = 0;
@@ -165,6 +169,9 @@
     if (speaking) {
       return { status: 'Говорю…', pill: 'Говорю', state: 'speaking', cls: 'speaking' };
     }
+    if (thinking) {
+      return { status: 'Думаю над ответом…', pill: 'Думаю', state: 'thinking', cls: 'thinking' };
+    }
     if (starting && !listening) {
       return { status: 'Запускаю микрофон и модель распознавания…', pill: 'Запуск…', state: 'starting', cls: '' };
     }
@@ -202,6 +209,7 @@
     if (els.voiceBig) {
       els.voiceBig.textContent = info.state === 'listening' ? 'СЛУШАЮ'
         : info.state === 'speaking' ? 'ГОВОРЮ'
+        : info.state === 'thinking' ? 'ДУМАЮ'
         : info.state === 'awaiting' ? 'ОЖИДАНИЕ'
         : info.state === 'starting' ? 'ЗАПУСК'
         : info.cls === 'error' ? 'ОШИБКА' : 'ПАУЗА';
@@ -698,6 +706,55 @@
     return commandChain;
   }
 
+  // ---------- Локальные «мозги» (Ollama) ----------
+
+  function updateLlmStatusUi(info) {
+    if (!els.llmStatus && !els.llmDot) return;
+    const ok = Boolean(info && info.ok);
+    let text = 'Ollama недоступна — вопросы пока без ответов.';
+    if (ok) {
+      text = 'Ollama · ' + info.model;
+    } else if (info && info.error) {
+      text = String(info.error).indexOf('установленных моделей') !== -1
+        ? 'В Ollama нет моделей — скачайте qwen3:8b.'
+        : 'Ollama недоступна — вопросы пока без ответов.';
+    }
+    if (els.llmStatus) els.llmStatus.textContent = text;
+    if (els.llmDot) els.llmDot.dataset.state = ok ? 'on' : 'off';
+  }
+
+  async function refreshLlmStatus() {
+    if (!window.kiku || typeof window.kiku.getLlmStatus !== 'function') {
+      updateLlmStatusUi({ ok: false });
+      return null;
+    }
+    try {
+      const info = await window.kiku.getLlmStatus();
+      updateLlmStatusUi(info);
+      return info;
+    } catch (err) {
+      updateLlmStatusUi({ ok: false, error: errorText(err) });
+      return null;
+    }
+  }
+
+  async function askLocalLlm(text) {
+    if (!window.kiku || typeof window.kiku.askLlm !== 'function') {
+      return { ok: false, code: 'unavailable', error: '' };
+    }
+    thinking = true;
+    updateVoiceUi();
+    try {
+      const res = await window.kiku.askLlm(text);
+      return res || { ok: false, code: 'empty', error: 'пустой ответ' };
+    } catch (err) {
+      return { ok: false, code: 'ipc-error', error: errorText(err) };
+    } finally {
+      thinking = false;
+      updateVoiceUi();
+    }
+  }
+
   async function sendReply(kind, reply, spokenText) {
     if (reply) appendMessage(kind, reply);
     const spoken = spokenText !== undefined ? spokenText : reply;
@@ -724,9 +781,25 @@
     let spoken = reply;
 
     if (result.action === 'unknown') {
-      reply = reply || 'Пока не умею отвечать на такие вопросы — «мозги» мне ещё не подключили. Скажите «помощь», чтобы увидеть доступные команды.';
-      spoken = reply;
+      // Свободный вопрос: думаем локальной моделью Ollama.
       kind = 'assistant';
+      const llm = await askLocalLlm(raw);
+      if (llm && llm.ok && llm.reply) {
+        reply = String(llm.reply);
+        spoken = reply;
+      } else if (llm && (llm.code === 'unavailable' || !llm.code)) {
+        reply = reply || UNKNOWN_FALLBACK;
+        spoken = reply;
+      } else if (llm && llm.code === 'no-models') {
+        kind = 'error';
+        reply = llm.error || 'В Ollama нет установленных моделей.';
+        spoken = reply;
+      } else {
+        kind = 'error';
+        reply = 'Не удалось получить ответ от локальной модели: ' + ((llm && llm.error) || 'неизвестная ошибка');
+        spoken = reply;
+      }
+      refreshLlmStatus();
     } else {
       if (!result.ok) kind = 'error';
       if (norm === 'помощь' && result.ok) spoken = HELP_SPEECH;
@@ -966,6 +1039,7 @@
     }
 
     await refreshDevices();
+    refreshLlmStatus();
     await startListening();
   }
 

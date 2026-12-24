@@ -703,7 +703,9 @@
   @keyframes ringPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
   .accent { transition: stroke 0.3s; }
   .hud[data-state="speaking"] .accent { stroke: #ff7ab8; }
+  .hud[data-state="thinking"] .accent { stroke: #b79cff; }
   .hud[data-state="speaking"] .ring-pulse { animation-duration: 1.3s; }
+  .hud[data-state="thinking"] .ring-pulse { animation-duration: 1.9s; }
   .hud[data-state="listening"] .ring-pulse,
   .hud[data-state="awaiting"] .ring-pulse { animation-duration: 2.4s; }
   .hud[data-state="off"] svg.rings { opacity: 0.55; }
@@ -726,6 +728,9 @@
   }
   .hud[data-state="speaking"] .avatar {
     filter: drop-shadow(0 0 20px rgba(255, 106, 169, 0.36)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.6));
+  }
+  .hud[data-state="thinking"] .avatar {
+    filter: drop-shadow(0 0 22px rgba(183, 156, 255, 0.38)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.6));
   }
   .hud[data-state="off"] .avatar { opacity: 0.72; filter: grayscale(0.25) drop-shadow(0 0 10px rgba(99, 238, 242, 0.12)); }
 
@@ -761,7 +766,9 @@
   .waveform span:nth-child(12) { animation-delay: -0.8s; }
   body[data-voice-state="listening"] .waveform span,
   body[data-voice-state="awaiting"] .waveform span,
+  body[data-voice-state="thinking"] .waveform span,
   body[data-voice-state="speaking"] .waveform span { animation-play-state: running; }
+  body[data-voice-state="thinking"] .waveform span { background: #b79cff; }
   body[data-voice-state="speaking"] .waveform span { background: var(--pink); }
   @keyframes wfBar {
     0%, 100% { transform: scaleY(0.3); opacity: 0.45; }
@@ -792,8 +799,10 @@
   .pill[data-state="listening"] { color: var(--cyan-bright); border-color: rgba(99, 238, 242, 0.5); box-shadow: 0 0 18px rgba(99, 238, 242, 0.12); }
   .pill[data-state="listening"] .dot,
   .pill[data-state="speaking"] .dot,
+  .pill[data-state="thinking"] .dot,
   .pill[data-state="starting"] .dot { animation: dotPulse 1.6s ease-in-out infinite; }
   .pill[data-state="speaking"] { color: #ffabd0; border-color: rgba(255, 106, 169, 0.55); box-shadow: 0 0 18px rgba(255, 106, 169, 0.12); }
+  .pill[data-state="thinking"] { color: #d2c0ff; border-color: rgba(183, 156, 255, 0.6); box-shadow: 0 0 18px rgba(183, 156, 255, 0.16); }
   .pill[data-state="awaiting"] { color: #ffc7e2; border-color: rgba(255, 106, 169, 0.45); }
   .pill[data-state="starting"] { color: var(--warn); border-color: rgba(255, 210, 125, 0.45); }
   .pill[data-state="off"] { color: var(--muted); border-color: rgba(95, 139, 152, 0.35); }
@@ -808,8 +817,26 @@
     color: #96c4cd;
   }
   .voice-status.speaking { color: #ff9cc8; }
+  .voice-status.thinking { color: #c9b8ff; }
   .voice-status.error { color: #ff9aa8; }
   .voice-status.off { color: var(--muted); }
+
+  .llm-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin-top: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    color: #ff8f9c;
+    box-shadow: 0 0 8px rgba(255, 143, 156, 0.45);
+    transition: color 0.2s, box-shadow 0.2s;
+  }
+  .llm-dot[data-state="on"] {
+    color: #7ff3c6;
+    box-shadow: 0 0 9px rgba(127, 243, 198, 0.7);
+  }
+  .llm-dot[data-state="off"] { color: #ff8f9c; }
 
   .confirm-bar {
     display: flex;
@@ -1087,6 +1114,13 @@
               <option value="soft">Мягкий</option>
               <option value="natural">Натуральный</option>
             </select>
+          </div>
+          <div class="config-row">
+            <div class="config-text">
+              <div class="config-title">Локальный ИИ</div>
+              <div class="config-sub" id="llm-status">Проверяю Ollama…</div>
+            </div>
+            <span id="llm-dot" class="llm-dot" data-state="off" aria-hidden="true"></span>
           </div>
           <div class="config-row">
             <div class="config-text">

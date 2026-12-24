@@ -34,7 +34,7 @@ function defaultSettings() {
     devices: { input: null, output: null },
     stt: { provider: 'whisper.cpp', model: 'models/whisper.cpp' },
     tts: { provider: 'piper', voice: 'models/piper/ru-RU/female' },
-    llm: { provider: 'ollama', model: 'qwen2.5:7b' }
+    llm: { provider: 'ollama', model: 'qwen3:8b' }
   };
 }
 

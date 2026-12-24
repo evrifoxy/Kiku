@@ -45,5 +45,13 @@ contextBridge.exposeInMainWorld('kiku', {
   },
   speak: function (text, preset) {
     return ipcRenderer.invoke('tts:speak', text, preset);
+  },
+
+  // Локальные «мозги» (Ollama)
+  askLlm: function (text) {
+    return ipcRenderer.invoke('llm:ask', text);
+  },
+  getLlmStatus: function () {
+    return ipcRenderer.invoke('llm:status');
   }
 });

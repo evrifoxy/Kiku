@@ -10,6 +10,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const speech = require('./src/speech');
 const actions = require('./src/actions');
 const tts = require('./src/tts');
+const ollama = require('./src/ollama');
 
 const ROOT = __dirname;
 const STATE_PATH = path.join(ROOT, 'config', 'app-state.json');
@@ -215,6 +216,23 @@ function registerIpc() {
   // Озвучка ответа: офлайн-нейроголос Piper (пресет голоса Кику) с резервом SAPI.
   ipcMain.handle('tts:speak', function (event, text, preset) {
     return tts.synthesize(text, preset);
+  });
+
+  // «Мозги» Кику: локальная бесплатная модель в Ollama (без облака и API-ключей).
+  ipcMain.handle('llm:ask', async function (event, text) {
+    try {
+      return await ollama.ask(text);
+    } catch (err) {
+      return { ok: false, error: err.message || String(err), code: 'chat-error' };
+    }
+  });
+
+  ipcMain.handle('llm:status', async function () {
+    try {
+      return await ollama.status();
+    } catch (err) {
+      return { ok: false, url: '', model: '', models: [], installed: false, error: err.message || String(err) };
+    }
   });
 }
 
