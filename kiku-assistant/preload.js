@@ -17,5 +17,33 @@ contextBridge.exposeInMainWorld('kiku', {
   },
   getInfo: function () {
     return ipcRenderer.invoke('app:info');
+  },
+
+  // Голосовой ввод
+  startVoice: function () {
+    return ipcRenderer.invoke('voice:start');
+  },
+  stopVoice: function () {
+    return ipcRenderer.invoke('voice:stop');
+  },
+  sendAudio: function (samples) {
+    ipcRenderer.send('voice:audio', samples);
+  },
+  onVoiceEvent: function (callback) {
+    const listener = function (event, payload) {
+      callback(payload);
+    };
+    ipcRenderer.on('voice:event', listener);
+    return function () {
+      ipcRenderer.removeListener('voice:event', listener);
+    };
+  },
+
+  // Действия и озвучка
+  runAction: function (text) {
+    return ipcRenderer.invoke('action:run', text);
+  },
+  speak: function (text, preset) {
+    return ipcRenderer.invoke('tts:speak', text, preset);
   }
 });

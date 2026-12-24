@@ -1,5 +1,7 @@
 node_modules/
-.env
 config/app-state.json
+audio/
+notes.md
+logs/
 *.log
 .DS_Store

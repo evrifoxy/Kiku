@@ -15,5 +15,9 @@
   },
   "devDependencies": {
     "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "piper-phonemize-node": "^1.6.1",
+    "sherpa-onnx-node": "^2.0.4"
   }
 }
