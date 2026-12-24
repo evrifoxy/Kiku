@@ -1,1 +1,2 @@
+kiku-assistant/models/whisper/ggml-small-q3_1.bin filter=lfs diff=lfs merge=lfs -text
 /kiku-assistant/models/whisper/ggml-small-q5_1.bin filter=lfs diff=lfs merge=lfs -text
